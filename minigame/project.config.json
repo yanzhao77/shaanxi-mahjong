@@ -1,0 +1,11 @@
+{
+  "description": "陕西麻将微信小游戏",
+  "projectname": "shaanxi-mahjong",
+  "compileType": "game",
+  "appid": "touristappid",
+  "setting": {
+    "es6": false,
+    "minified": true,
+    "urlCheck": false
+  }
+}

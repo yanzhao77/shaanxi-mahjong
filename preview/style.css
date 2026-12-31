@@ -1,0 +1,30 @@
+@font-face {
+  font-family: "Mahjong Sans";
+  src: url("/assets/font.ttf") format("truetype");
+}
+
+* { box-sizing: border-box; }
+html, body { width: 100%; height: 100%; margin: 0; }
+body {
+  display: grid;
+  place-items: center;
+  background: #0d251f;
+  font-family: "Mahjong Sans", sans-serif;
+  overscroll-behavior: none;
+}
+canvas { display: block; width: min(100%, 480px); height: 100dvh; touch-action: none; }
+dialog {
+  width: min(340px, calc(100% - 32px));
+  padding: 24px;
+  color: #fff0cb;
+  background: #204c3f;
+  border: 1px solid #83a18b;
+  border-radius: 16px;
+}
+dialog::backdrop { background: #0b1a16c7; }
+h1 { margin: 0 0 16px; font-size: 20px; }
+input, button { font: inherit; border-radius: 8px; }
+input { width: 100%; padding: 12px; border: 0; color: #17392e; background: #fff8e6; }
+form div { display: flex; gap: 8px; margin-top: 16px; }
+button { flex: 1; padding: 8px; border: 1px solid #64816d; background: #245144; color: #fff8e6; }
+button[type="submit"] { color: #17392e; background: #efca80; border-color: #efca80; }

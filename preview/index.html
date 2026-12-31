@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#173e35">
+  <title>陕西麻将</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <canvas aria-label="陕西麻将牌桌"></canvas>
+  <dialog aria-labelledby="join-title">
+    <form>
+      <h1 id="join-title">输入房号</h1>
+      <input aria-label="六位房号" inputmode="numeric" autocomplete="off" placeholder="六位房号" pattern="[0-9]{6}" maxlength="6" required>
+      <div>
+        <button type="button" onclick="this.closest('dialog').close()">取消</button>
+        <button type="submit">进房</button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>
