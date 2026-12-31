@@ -20,7 +20,7 @@
     "ignore": [],
     "include": []
   },
-  "isGameTourist": false,
-  "appid": "wx45884d09c0a8c7b5",
+  "isGameTourist": true,
+  "appid": "touristappid",
   "editorSetting": {}
 }

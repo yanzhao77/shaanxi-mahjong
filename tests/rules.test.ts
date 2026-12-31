@@ -157,11 +157,12 @@ test('R11 自摸由三家支付，庄胡连庄，其他胡换庄', () => {
 
 test('R12 同一动作幂等，拒绝他人座位、未知牌和旧行动编号', () => {
   const room = makeRoom('123456', 'practice', 'owner', 0, dealer => newRound(dealer, makeWall()));
+  const online = new Set(['owner']);
   const command = { type: 'act', id: 'cmd', round: 1, step: 1, action: { kind: 'discard', tile: 13 } } as const;
-  assert.equal(changeRoom(room, 1, command, 10), 'invalid');
-  assert.equal(changeRoom(room, 0, { ...command, action: { ...command.action, tile: 26 } }, 10), 'invalid');
-  assert.equal(changeRoom(room, 0, command, 10), 'changed');
-  assert.equal(changeRoom(room, 0, command, 11), 'duplicate');
-  assert.equal(changeRoom(room, 0, { ...command, id: 'other' }, 12), 'stale');
+  assert.equal(changeRoom(room, 1, command, 10, online), 'invalid');
+  assert.equal(changeRoom(room, 0, { ...command, action: { ...command.action, tile: 26 } }, 10, online), 'invalid');
+  assert.equal(changeRoom(room, 0, command, 10, online), 'changed');
+  assert.equal(changeRoom(room, 0, command, 11, online), 'duplicate');
+  assert.equal(changeRoom(room, 0, { ...command, id: 'other' }, 12, online), 'stale');
   assert.deepEqual(room.round?.players[0].river, [13]);
 });

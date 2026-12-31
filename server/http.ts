@@ -6,6 +6,7 @@ import { attachGameService } from './service.ts';
 import { RoomStore } from './store.ts';
 import type { Timing } from './rooms.ts';
 import type { newRound } from './rules.ts';
+import type { IdentityOptions } from './identity.ts';
 
 const preview = new Map([
   ['/', ['index.html', 'text/html; charset=utf-8']],
@@ -14,16 +15,18 @@ const preview = new Map([
   ['/assets/font.ttf', ['assets/font.ttf', 'font/ttf']],
 ]);
 
-export function createGameServer(path: string, timing?: Timing, deal?: typeof newRound) {
+export function createGameServer(path: string, timing?: Timing, deal?: typeof newRound, identity?: IdentityOptions) {
   const store = new RoomStore(path);
   const http = createServer(async (request, response) => {
     const pathname = request.url?.split('?')[0] ?? '/';
     if (pathname === '/health') {
-      response.writeHead(200, { 'content-type': 'application/json' }).end('{"ok":true}');
+      const ok = store.healthy();
+      response.writeHead(ok ? 200 : 503, { 'content-type': 'application/json' }).end(JSON.stringify({ ok }));
       return;
     }
     const asset = preview.get(pathname) ?? (/^\/assets\/icons\/[a-z0-9-]+\.png$/.test(pathname)
-      ? [pathname.slice(1), 'image/png'] : undefined);
+      ? [pathname.slice(1), 'image/png'] : /^\/assets\/audio\/(fx|voice-cn|voice-sx)\/[a-z0-9-]+\.wav$/.test(pathname)
+        ? [pathname.slice(1), 'audio/wav'] : undefined);
     if (!asset || request.method !== 'GET') {
       response.writeHead(404).end();
       return;
@@ -36,7 +39,7 @@ export function createGameServer(path: string, timing?: Timing, deal?: typeof ne
     }
   });
   const sockets = new WebSocketServer({ server: http, path: '/game', maxPayload: 2048 });
-  const stop = attachGameService(sockets, store, timing, deal);
+  const stop = attachGameService(sockets, store, timing, deal, identity);
   const close = () => new Promise<void>((resolve, reject) => {
     stop();
     sockets.close();

@@ -1,11 +1,19 @@
 import { createGameServer } from './http.ts';
+import { serverConfig } from '../shared/environment.ts';
 
-const port = Number(process.env.PORT ?? 4399);
-const host = process.env.HOST ?? '127.0.0.1';
-const server = createGameServer(process.env.MAHJONG_DB ?? '.data/rooms.sqlite');
+const { environment, host, port, database, identity } = serverConfig(process.env);
+const server = createGameServer(database, undefined, undefined, identity);
 server.http.listen(port, host, () => {
-  const address = server.http.address();
-  console.log(JSON.stringify({ event: 'game.listening', host, port: typeof address === 'object' ? address?.port : port }));
+  console.log(JSON.stringify({ event: 'game.listening', environment, host, port }));
 });
-process.once('SIGINT', () => void server.close());
-process.once('SIGTERM', () => void server.close());
+let closing = false;
+function shutdown() {
+  if (closing) return;
+  closing = true;
+  server.close().catch(() => {
+    process.exitCode = 1;
+    console.error(JSON.stringify({ event: 'game.shutdown_failed' }));
+  });
+}
+process.once('SIGINT', shutdown);
+process.once('SIGTERM', shutdown);
