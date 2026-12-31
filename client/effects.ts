@@ -17,7 +17,7 @@ export class TableEffects {
     this.seen.add(event.id);
     if (this.seen.size > 64) this.seen.delete(this.seen.values().next().value!);
     if (settings.sound && (event.kind !== 'draw' || now - this.lastEffectAt > 130)) {
-      platform.play(`fx/${event.kind}`, 'effect', 0.7);
+      platform.play(`fx/${event.outcome === 'robKong' ? 'rob-kong' : event.outcome === 'selfDraw' ? 'self-draw' : event.kind}`, 'effect', 0.7);
       this.lastEffectAt = now;
     }
     const voice = settings.dialect && platform.dialect ? 'voice-sx' : settings.voice ? 'voice-cn' : undefined;
@@ -29,6 +29,8 @@ export class TableEffects {
     if (settings.vibration && event.seat === you && event.kind === 'win') platform.vibrate();
     const actor = event.seat === undefined || event.kind === 'deal' ? '' : `${winds[event.seat]}家`;
     const tile = event.kind === 'discard' && event.tile !== undefined ? ` ${tileName(event.tile)}` : '';
-    return { label: `${actor}${labels[event.kind]}${tile}`, until: now + (settings.reducedMotion ? 900 : 820), animate: !settings.reducedMotion };
+    const action = event.outcome === 'selfDraw' ? '自摸' : event.outcome === 'robKong' ? '抢杠胡' : labels[event.kind];
+    return { label: `${actor}${action}${tile}`, kind: event.kind, since: now,
+      until: now + (settings.reducedMotion ? 900 : 960), animate: !settings.reducedMotion };
   }
 }

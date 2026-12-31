@@ -862,7 +862,8 @@ test('A03 结算时拒绝上一局的指令，保留已离桌牌友的累计得�
     const labels: string[] = [];
     const noop = () => {};
     const drawing = {
-      ctx: { save: noop, restore: noop }, clip: noop, rect: noop, tile: noop, button: noop,
+      ctx: { save: noop, restore: noop }, clip: noop, rect: noop, tile: noop, button: noop, panel: noop,
+      gradient: (_y: number, _height: number, first: string) => first,
       text: (label: string) => labels.push(label),
     } as unknown as Drawing;
     settlement(drawing, { w: 402, top: 90, bottom: 855 }, filled, 0);

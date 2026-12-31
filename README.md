@@ -1,10 +1,36 @@
-# 陕西麻将 2.0 · 西安推倒胡
+# 陕西麻将 2.1 · 西安推倒胡
 
-微信竖屏小游戏，支持三台人机练习、四人好友房、观战补位、断线和换机恢复、单局与整场结算、个人战绩。规则与牌例见[首版规格](docs/首版规格与验收.md)，2.0 行为和验收见[重构开发文档](docs/陕西麻将2.0重构开发文档.md)。
+一款竖屏微信麻将小游戏。想练手，可以和三台人机打一局。约上牌友，可以开四人房，从第一把打到整场结算。大厅以西安钟楼、城墙和秦岭为背景，牌桌采用高对比牌面和绿色桌布。
 
-## 本机运行
+[本机试玩](#本机试玩) · [玩法与牌例](docs/首版规格与验收.md) · [2.1 验收记录](docs/陕西麻将2.1发布前优化与验收.md) · [部署与回滚](docs/部署备份与回滚.md)
 
-需要 Node.js 24 或更新版本。在项目目录运行以下命令。
+## 界面预览
+
+| 大厅 | 对局 | 单局结算 |
+| :---: | :---: | :---: |
+| <img src="docs/screenshots/lobby.webp" width="210" alt="陕西麻将大厅，显示西安钟楼和开房入口"> | <img src="docs/screenshots/table.webp" width="210" alt="四人麻将牌桌，显示四家信息、牌河和手牌"> | <img src="docs/screenshots/settlement.webp" width="210" alt="单局结算，显示结果、得分和账单"> |
+
+以上为 2.1 浏览器实测画面，视口为 402 × 874。
+
+<details>
+<summary>查看改版前后对照</summary>
+
+![大厅、牌桌、单局结算与整场总结的改版前后对照](docs/screenshots/before-after.webp)
+
+</details>
+
+## 怎么玩
+
+- **人机练习** · 和三台人机练习西安推倒胡，熟悉碰、杠、胡和轮庄。
+- **四人好友房** · 默认打 4 局，也可以选 8 局、16 局或不限局。支持房号和微信分享进房。
+- **观战与补位** · 观众可以主动排队补位。局中断线保座，换设备可以确认接管。
+- **结算与战绩** · 查看每局账单、整场总结和个人战绩。重新进入后仍能查询历史记录。
+
+2.1 修复了结束房间占用开房名额、旧投票跨局生效、断线后无法重试保存资料或退出的问题。牌桌加入发牌、摸牌、出牌反馈和普通话合成报牌，支持静音和减少动效。陕西方言选项随完整且通过听审的素材启用。详见 [2.1 验收记录](docs/陕西麻将2.1发布前优化与验收.md)和[素材说明](assets/ARTWORK.md)。
+
+## 本机试玩
+
+使用 **Node.js 24 或更新版本**。在项目目录运行：
 
 ```sh
 npm ci
@@ -12,55 +38,49 @@ npm run build
 npm start
 ```
 
-服务默认监听 `127.0.0.1:4399`，提供浏览器预览、`/health` 和 `/game` WebSocket。多个独立浏览器上下文可模拟四位玩家，普通标签页共用本地身份。同一账户在另一台设备上线时需确认接管。微信开发者工具的本机模拟器导入 `dist/wechat`。项目根配置也指向该目录。
+打开 [浏览器预览](http://127.0.0.1:4399/)，或在微信开发者工具手动导入 `dist/wechat` 运行模拟器。用四个独立浏览器上下文模拟四人好友房，同一浏览器配置下的普通标签页共用本地身份。
 
-需要新端口和独立库时，运行以下命令。同步设置 `MAHJONG_SOCKET` 可让本机模拟器连接新端口。
-
-```sh
-MAHJONG_SOCKET=ws://127.0.0.1:4412/game npm run build
-PORT=4412 MAHJONG_DB=.data/mahjong-2-preview.sqlite npm start
-```
-
-好友房默认 4 局，可选 8、16 局或不限。观众默认仅看，确认「申请补位」后进队列。局中断线保座，主动离桌时在线队首接手，无人排队时由机器人接手。等待开局或续局时保座 90 秒。结算归属、战绩和历史姓名随结算冻结。
-
-## 配置与数据
-
-| 变量 | 用途 |
-| --- | --- |
-| `HOST`、`PORT` | 监听地址和端口，默认 `127.0.0.1:4399` |
-| `MAHJONG_DB` | SQLite 路径，默认 `.data/rooms.sqlite` |
-| `MAHJONG_ENV` | 设置为 `production` 时禁用预览身份，即使监听本机地址 |
-| `MAHJONG_DEV_IDENTITY` | 本机可设为 `0` 禁用预览身份 |
-| `WECHAT_APPID` | 服务端登录应用及设备包配置 |
-| `WECHAT_APP_SECRET` | 仅服务端使用的微信密钥 |
-| `MAHJONG_SOCKET` | 构建时游戏 WebSocket URL |
-
-当前协议版本为 2，数据库版本为 3。服务启动会在事务中迁移旧房间。旧账号登录后可凭原有效座位或观战凭证认领一次。旧局没有可确认的账户归属时，保留房间中的历史分数和方位。空闲房间保留 24 小时，已结算战绩独立存储。公开环境的战绩保存期限和反馈处理渠道在发布前确认。
-
-升级前用 SQLite 一致性快照备份数据库。用新路径恢复备份，检查 `/health`、登录、旧桌恢复、续局、战绩计数后再安排切换。原数据库仍在写入时可用以下命令生成新备份文件。
+<details>
+<summary>使用 4413 端口和独立数据库</summary>
 
 ```sh
-sqlite3 .data/rooms.sqlite "VACUUM INTO '.data/rooms-before-upgrade.sqlite';"
-PORT=4412 MAHJONG_DB=.data/rooms-before-upgrade.sqlite npm start
+MAHJONG_SOCKET=ws://127.0.0.1:4413/game npm run build
+PORT=4413 MAHJONG_DB=.data/mahjong-2.1-preview.sqlite npm start
 ```
 
-## 真机联调
+启动后打开 [2.1 本机交付预览](http://127.0.0.1:4413/)。
 
-用受授权的小游戏 AppID 和实际测试 WSS 构建。TLS 代理升级并转发 `/game` 到一个 Node 进程。在微信后台配置 socket 合法域名。服务端设 `MAHJONG_ENV=production`，并从服务端环境注入相同应用的 AppID 与密钥。
+</details>
+
+## 微信联调与部署
+
+| 环境 | 构建产物 | 用途 |
+| --- | --- | --- |
+| `development` | `dist/wechat`、`dist/preview` | 本机模拟器和浏览器 |
+| `test` | `dist/wechat-device` | 微信真机联调 |
+| `production` | `dist/wechat-release` | 正式环境 |
+| `fixture` | `dist/wechat-device-fixture` | 离线检查设备包结构 |
+
+真机联调使用授权的 `WECHAT_APPID` 和真实的 `MAHJONG_SOCKET`，地址为 `wss://域名/game`。将两项注入构建环境后运行：
 
 ```sh
-WECHAT_APPID=你的小游戏AppID MAHJONG_SOCKET=wss://你的测试域名/game npm run build
+MAHJONG_ENV=test npm run build
 ```
 
-真机构建输出到 `dist/wechat-device`。验证 AppID、域名、包体和服务环境后再导入开发者工具。按重构文档 E01 至 E06 核对账号、隐私、素材和四机验收。普通话使用合成报声。陕西方言开关随完整且听审通过的素材启用。
+联调服务使用独立 SQLite 库，`WECHAT_APP_SECRET` 只通过服务端环境注入。服务提供 `/health` 和 `/game`。配置项见 [环境模板](.env.example)，WSS 代理、数据库迁移前备份、恢复与回滚见 [部署文档](docs/部署备份与回滚.md)。
 
-## 验证
+当前已完成本机浏览器与构建验收。微信开发者工具仍需手动导入编译，四机联调和公众平台账号项待验。详见 [发布前验收记录](docs/陕西麻将2.1发布前优化与验收.md)。
+
+## 开发与验证
 
 ```sh
 npm run check
 npm test
 npm run build
 npm run test:ui
+git diff --check
 ```
 
-界面测试默认使用本机 Chrome，可通过 `BROWSER_CHANNEL` 指定 Playwright 浏览器渠道。基线截图保存在 `test-results/m0/`，2.0 四尺寸截图和首屏计时保存在 `test-results/m8/`。使用 `MAHJONG_SCREENSHOTS` 可以指定另一个输出目录。
+浏览器测试默认用本机 Chrome，可用 `BROWSER_CHANNEL` 切换浏览器渠道，用 `MAHJONG_SCREENSHOTS` 指定截图目录。运行 `npm run test:soak` 可复验多房间长时运行。
+
+[首版规则与牌例](docs/首版规格与验收.md) · [2.0 重构规格](docs/陕西麻将2.0重构开发文档.md) · [2.1 验收记录](docs/陕西麻将2.1发布前优化与验收.md)

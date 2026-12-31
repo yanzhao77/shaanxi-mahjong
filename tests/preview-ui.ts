@@ -168,6 +168,10 @@ try {
     await tap(page, w - 48, 82);
     await tap(page, 36, 57);
     await tap(page, 36, 57);
+    await tapText(page, '输入房号');
+    await page.getByRole('textbox', { name: '六位房号' }).waitFor();
+    await visibleFrame(page, `s05-join-${w}`);
+    await page.getByRole('button', { name: '取消' }).click();
     await tapText(page, '人机练习');
     const s = await snapshot(s => s.stage === 'playing');
     assert.equal(s.mode, 'practice');
@@ -203,6 +207,10 @@ try {
     await tapText(page, '创建好友房');
     const waiting = await snapshot(s => s.mode === 'friends' && s.stage === 'lobby');
     await visibleFrame(page, `s06-lobby-${w}`);
+    await tapText(page, '管理房间');
+    await waitText(page, '更改房规');
+    await visibleFrame(page, `s06-manage-${w}`, '34,75,62');
+    await tapText(page, '返回');
     const observer = await browser.newPage({ viewport: { width: w, height: h } });
     const viewing = await load(observer);
     await tapText(observer, '观战');
@@ -349,6 +357,12 @@ try {
   const account = await browser.newPage({ viewport: { width: 375, height: 812 } });
   await load(account);
   await tap(account, 37, 58);
+  await tapText(account, '隐私与账号');
+  await tapText(account, '退出登录');
+  await waitText(account, '确认退出登录');
+  await waitText(account, '退出会断开牌桌，按房间规则保留座位。');
+  await visibleFrame(account, 's03-privacy-375', '32,76,63');
+  await tap(account, 36, 57);
   await tapText(account, '编辑资料');
   await tapText(account, '秦岭牌友');
   await tapText(account, '保存资料');
@@ -365,6 +379,7 @@ try {
   await tapText(account, '提交反馈');
   await account.waitForFunction(() =>
     Boolean((window as unknown as { mahjongText: Record<string, unknown> }).mahjongText['反馈已收到']));
+  await visibleFrame(account, 's04-feedback-375');
   await account.reload();
   await account.waitForFunction(() =>
     Boolean((window as unknown as { mahjongText: Record<string, unknown> }).mahjongText['秦岭牌友']));

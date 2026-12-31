@@ -5,9 +5,9 @@ export function eventsBetween(previous: Room | undefined, current: Room, at: num
   const round = current.round;
   if (!round) return [];
   const events: GameEvent[] = [];
-  const emit = (kind: GameEvent['kind'], details?: Pick<GameEvent, 'seat' | 'tile'>) => events.push({
+  const emit = (kind: GameEvent['kind'], details?: Pick<GameEvent, 'seat' | 'tile' | 'outcome'>) => events.push({
     id: `${current.instanceId}:${current.roundNumber}:${round.step}:${kind}:${details?.seat ?? ''}`,
-    instanceId: current.instanceId, at, kind, ...details,
+    instanceId: current.instanceId, round: current.roundNumber, at, kind, ...details,
   });
   if (!previous || previous.roundNumber !== current.roundNumber) {
     emit('deal', { seat: round.dealer });
@@ -31,7 +31,9 @@ export function eventsBetween(previous: Room | undefined, current: Room, at: num
   }
   if (round.phase.kind === 'end') {
     if (round.phase.result.kind === 'draw') emit('tie');
-    else for (const winner of round.phase.result.winners) emit('win', { seat: winner.seat, tile: winner.tile });
+    else for (const winner of round.phase.result.winners) {
+      emit('win', { seat: winner.seat, tile: winner.tile, outcome: round.phase.result.kind });
+    }
   }
   return events;
 }

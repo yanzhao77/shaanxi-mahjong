@@ -201,7 +201,8 @@ export function leaveDialog(d: Drawing, { width, height }: Viewport, confirm: ((
   const buttonW = (w - 42) / 2;
   d.rect(0, 0, width, height, '#0b1a16c7');
   d.hit({ x: 0, y: 0, w: width, h: height }, () => {});
-  d.panel(x, y, w, 152, true);
+  d.rect(x, y + 4, w, 152, '#071e1a', 8);
+  d.rect(x, y, w, 152, '#204c3f', 8, '#c3a776');
   d.text('确认离桌？', width / 2, y + 33, 20, ink.cream, 'center', 700);
   d.text('座位将交给观众或由人机托管', width / 2, y + 66, 14, ink.muted, 'center');
   d.button({ x: x + 16, y: y + 94, w: buttonW, h: 44 }, '继续打牌', cancel);

@@ -14,12 +14,14 @@ const maxSpectators = 32;
 const trace = (id: string | undefined) => id === undefined ? undefined : digest(id).slice(0, 12);
 type SocketState = {
   socket: WebSocket; session?: Session; token: string; alive: boolean; burst: number; windowAt: number;
+  connectedAt: number;
   account?: Authentication; pending?: Authentication; authenticating?: boolean; authRetryAt?: number;
 };
 type ErrorMessage = Extract<ServerMessage, { type: 'error' }>;
 type Receipt = { player: string; operation: string; id: string; fingerprint: string };
 
 function send(peer: SocketState, message: ServerMessage) {
+  if (peer.socket.bufferedAmount > 256 * 1024) return peer.socket.terminate();
   if (peer.socket.readyState === WebSocket.OPEN) peer.socket.send(JSON.stringify(message));
 }
 
@@ -498,7 +500,7 @@ export function attachGameService(
     if (command.type === 'vote' && peer.account) {
       const session = peer.session;
       const room = session && rooms.get(session.code);
-      if (!room || room.instanceId !== command.instanceId || room.roundNumber !== command.round || session.entryId !== command.entryId) {
+      if (!room || room.instanceId !== command.instanceId || room.roundNumber !== command.round || session?.entryId !== command.entryId) {
         return error(peer, 'stale', '牌桌已更新，请重新操作', command.id);
       }
     }
@@ -569,7 +571,8 @@ export function attachGameService(
 
   const allPeers = new Set<SocketState>();
   server.on('connection', socket => {
-    const peer: SocketState = { socket, token: randomUUID(), alive: true, burst: 0, windowAt: Date.now() };
+    const now = Date.now();
+    const peer: SocketState = { socket, token: randomUUID(), alive: true, burst: 0, windowAt: now, connectedAt: now };
     allPeers.add(peer);
     send(peer, { type: 'hello', token: peer.token, version: protocolVersion, development: identity.development });
     socket.on('pong', () => { peer.alive = true; });
@@ -622,16 +625,17 @@ export function attachGameService(
   }, 40);
 
   const heartbeat = setInterval(() => {
-    try { store.pruneReceipts(Date.now()); } catch { console.error('game.receipt_cleanup_failed'); }
-    for (const [sender, last] of recentChat) if (Date.now() - last.at > 60_000) recentChat.delete(sender);
-    for (const [player, attempt] of entryLimits) if (Date.now() >= attempt.until) entryLimits.delete(player);
+    const now = Date.now();
+    try { store.pruneReceipts(now); } catch { console.error('game.receipt_cleanup_failed'); }
+    for (const [sender, last] of recentChat) if (now - last.at > 60_000) recentChat.delete(sender);
+    for (const [player, attempt] of entryLimits) if (now >= attempt.until) entryLimits.delete(player);
     for (const peer of allPeers) {
-      if (peer.account && peer.account.expiresAt <= Date.now()) {
+      if (peer.account && peer.account.expiresAt <= now) {
         error(peer, 'expired', '登录已失效，请重新登录');
         peer.socket.close(4002, 'expired');
         continue;
       }
-      if (!peer.alive) peer.socket.terminate();
+      if (!peer.alive || (!peer.account && !peer.session && now - peer.connectedAt >= 120_000)) peer.socket.terminate();
       else if (peer.socket.readyState === WebSocket.OPEN) {
         peer.alive = false;
         peer.socket.ping();

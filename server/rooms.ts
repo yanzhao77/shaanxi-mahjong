@@ -367,8 +367,10 @@ function deadline(room: Room, seat: Seat, timing: Timing) {
   const round = room.round;
   const member = room.members[seat];
   if (!round || room.ended || !member || (!member.bot && !member.trustee && room.mode === 'practice')) return;
-  if (availableActions(round, seat).length === 0) return;
-  const duration = member.bot || member.trustee ? timing.bot : round.phase.kind === 'claims' ? timing.claim : timing.discard;
+  const { phase } = round;
+  const due = phase.kind === 'turn' ? phase.seat === seat : phase.kind === 'claims' && phase.offers[seat] && !phase.answered[seat];
+  if (!due) return;
+  const duration = member.bot || member.trustee ? timing.bot : phase.kind === 'claims' ? timing.claim : timing.discard;
   return room.phaseStartedAt + duration;
 }
 

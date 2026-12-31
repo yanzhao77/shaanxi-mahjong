@@ -1,5 +1,6 @@
 from array import array
 import ctypes
+import argparse
 import math
 from pathlib import Path
 import random
@@ -14,6 +15,8 @@ EFFECTS = {
     "pung": (0.20, 311, 0.24),
     "kong": (0.28, 182, 0.29),
     "win": (0.37, 442, 0.21),
+    "rob-kong": (0.31, 308, 0.24),
+    "self-draw": (0.39, 518, 0.24),
     "tie": (0.22, 149, 0.17),
     "clock": (0.08, 637, 0.11),
 }
@@ -33,7 +36,11 @@ def effects():
         samples = array("h")
         for i in range(round(duration * rate)):
             t = i / rate
-            strike = math.sin(math.tau * base * t) + 0.28 * math.sin(math.tau * (base * 2.51) * t)
+            phase = math.tau * base * t
+            strike = math.sin(phase + 0.4 * math.sin(phase * 3.1)) + 0.22 * math.sin(phase * 2.51)
+            if name == "deal":
+                tap = t % 0.046
+                strike *= (1.0 - math.exp(-tap * 430)) * math.exp(-tap * 90)
             noise = rng.uniform(-1, 1) * math.exp(-t * 94) * 0.52
             envelope = min(1, i / 25) * math.exp(-t * 5 / duration)
             samples.append(round((strike + noise) * envelope * volume * 22000))
@@ -80,5 +87,9 @@ def narration():
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--effects-only", action="store_true")
+    arguments = parser.parse_args()
     effects()
-    narration()
+    if not arguments.effects_only:
+        narration()

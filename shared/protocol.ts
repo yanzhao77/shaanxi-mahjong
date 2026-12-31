@@ -25,7 +25,8 @@ export type PlayerStats = { count: number; wins: number; selfDraws: number; poin
 export const feedbackKinds = ['操作体验', '规则计分', '网络连接', '其他'] as const;
 export const phrases = ['打得好', '稍等一下', '到你了', '好牌'] as const;
 export type GameEffect = 'deal' | 'draw' | 'discard' | 'pung' | 'kong' | 'win' | 'tie';
-export type GameEvent = { id: string; instanceId: string; at: number; kind: GameEffect; seat?: Seat; tile?: Tile };
+export type GameEvent = { id: string; instanceId: string; at: number; kind: GameEffect; seat?: Seat; tile?: Tile;
+  outcome?: 'selfDraw' | 'robKong' | 'discardWin'; round?: number };
 
 export type TurnAction =
   | { kind: 'discard'; tile: Tile }

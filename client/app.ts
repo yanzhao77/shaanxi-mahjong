@@ -92,7 +92,8 @@ export function startGame(platform: Platform) {
   }
 
   function receive(message: Exclude<ServerMessage, { type: 'hello' }>) {
-    if (message.type === 'event' && visible && !homeVisible && network.token) {
+    if (message.type === 'event' && visible && !homeVisible && network.token &&
+      (message.event.round === undefined || message.event.round === snapshot?.round)) {
       const now = Date.now();
       const hint = effects.play(message.event, snapshot?.instanceId, snapshot?.you, now,
         now + network.serverOffset - message.event.at, settings, platform);
@@ -517,8 +518,9 @@ export function startGame(platform: Platform) {
             ? () => updateFeedback({ recordId: feedback.recordId ? undefined : snapshot?.recordId }) : undefined,
         });
       } else if (page === 'privacy') {
+        d.rect(16, content.top, bounds.w - 32, 144, '#204c3f', 8, '#66927b');
         for (const [i, label] of ['身份由登录凭证确认。', '同桌可见预设头像、昵称和公开游戏 ID。', '战绩仅向本人和有权限的牌友展示。', '反馈由服务端保存，可用于处理问题。'].entries()) {
-          d.text(label, 18, content.top + 18 + i * 35, 15);
+          d.text(label, 30, content.top + 20 + i * 34, 15, ink.cream, 'left', 400, bounds.w - 60);
         }
         d.button({ x: 16, y: content.top + 162, w: bounds.w - 32, h: 46 }, '咨询账号处理', () => navigate('feedback', true));
         if (quit) d.text('退出会断开牌桌，按房间规则保留座位。', 18, bounds.bottom - 80, 14, ink.muted);
@@ -705,14 +707,15 @@ export function startGame(platform: Platform) {
     if (notice && now >= notice.until) {
       notice = undefined;
       dirty = true;
-    } else if (notice?.animate && notice.until - now >= 620) dirty = true;
+    } else if (notice?.animate && now - notice.since <= 380) dirty = true;
     if (chat && now >= chat.until) {
       chat = undefined;
       dirty = true;
     }
-    const voteLeft = snapshot?.vote ? Math.max(0, Math.ceil((snapshot.vote.until - now) / 1000)) : undefined;
+    const serverNow = now + network.serverOffset;
+    const voteLeft = snapshot?.vote ? Math.max(0, Math.ceil((snapshot.vote.until - serverNow) / 1000)) : undefined;
     const reserved = snapshot?.stage === 'lobby' ? snapshot.players.map(player =>
-      player.reservedUntil ? Math.max(0, Math.ceil((player.reservedUntil - now) / 1000)) : '').join(',') : undefined;
+      player.reservedUntil ? Math.max(0, Math.ceil((player.reservedUntil - serverNow) / 1000)) : '').join(',') : undefined;
     if (voteLeft !== voteSeconds || reserved !== reserveSeconds) {
       voteSeconds = voteLeft;
       reserveSeconds = reserved;
